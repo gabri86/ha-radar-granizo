@@ -11,7 +11,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from custom_components.radar_granizo import radar
-from custom_components.radar_granizo.const import DOMAIN, WEB_URL
+from custom_components.radar_granizo.const import DOMAIN, VERSION, WEB_URL
 
 from .simulator import publish
 
@@ -145,7 +145,7 @@ async def test_card_api(hass, aioclient_mock, hass_ws_client, hass_client, hass_
     assert (await (await hass_client_no_auth()).get(url)).status == 401
     client = await hass_client()
     assert (await client.get("/api/radar_granizo/granizo/xx.png")).status == 400
-    assert (await client.get("/radar_granizo/0.1.0/radar-granizo-card.js")).status == 200
+    assert (await client.get(f"/{DOMAIN}/{VERSION}/radar-granizo-card.js")).status == 200
 
 
 @pytest.mark.freeze_time(NOW)

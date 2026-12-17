@@ -25,7 +25,7 @@ const STYLE = `
   .detail { font-size: 14px; line-height: 1.35; color: var(--secondary-text-color); }
   .map { flex: 1; min-height: 260px; isolation: isolate; background: var(--secondary-background-color); }
   .map .leaflet-tile-pane { filter: saturate(0.6); }
-  .map.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.4) brightness(0.85); }
+  .map.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.5) contrast(0.8) brightness(1.25); }
   .radar { image-rendering: pixelated; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 12px 0; }
   button { font: inherit; font-size: 14px; min-height: 40px; min-width: 40px; border: 0; cursor: pointer;
@@ -37,9 +37,10 @@ const STYLE = `
   .time { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 42px; text-align: right; }
   input[type="range"] { flex: 4 1 160px; min-width: 120px; height: 40px; accent-color: var(--primary-color); }
   .layers { display: flex; flex: 1 0 auto; gap: 8px; }
-  .layers button { flex: 1; }
+  .layers button { flex: 1 0 auto; white-space: nowrap; }
   .scale { display: flex; padding: 8px 16px 12px; }
-  .scale span { flex: 1; font-size: 10px; text-align: left; color: var(--secondary-text-color); }
+  .scale span { flex: 1 1 0; min-width: 0; font-size: 10px; white-space: nowrap; color: var(--secondary-text-color); }
+  .scale .unit { flex: none; align-self: flex-end; padding-left: 6px; }
   .scale i { display: block; height: 8px; }
   .leaflet-container { font: inherit; }
   .leaflet-control-attribution { font-size: 10px; }
@@ -168,7 +169,7 @@ class RadarGranizoCard extends HTMLElement {
     });
     this._drawLayerButtons();
 
-    this._map = L.map(this._$(".map"), { zoomControl: true, zoomSnap: 0.5 });
+    this._map = L.map(this._$(".map"), { zoomControl: true });
     this._map.attributionControl.setPrefix(false);
     this._map.setView([-34.6, -68.3], this._config.zoom);
     this._marks = L.layerGroup().addTo(this._map);
@@ -183,8 +184,8 @@ class RadarGranizoCard extends HTMLElement {
     });
     const hail = this._kind === "granizo";
     this._$(".scale").innerHTML = (hail ? HAIL_SCALE : DBZ_SCALE)
-      .map(([c, v], i) => `<span><i style="background:${c}"></i>${v}${hail ? " %" : i === 15 ? " dBZ" : ""}</span>`)
-      .join("");
+      .map(([c, v]) => `<span><i style="background:${c}"></i>${v}</span>`)
+      .join("") + `<span class="unit">${hail ? "%" : "dBZ"}</span>`;
   }
 
   _setTiles(dark) {
