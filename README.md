@@ -1,0 +1,236 @@
+# Radar Granizo Mendoza para Home Assistant
+
+Integración no oficial que avisa cuando hay **granizo probable cerca de tu casa o en camino**, con las imágenes del radar de la Dirección de Contingencias Climáticas de la Provincia de Mendoza, Argentina.
+
+> [!IMPORTANT]
+> **Es solo para la provincia de Mendoza.** Usa los radares del Gobierno de Mendoza, que cubren los oasis de la provincia. Fuera de Mendoza no tiene uso.
+
+> [!WARNING]
+> **Versión beta. Es una ayuda, no un sistema de alerta.** Puede no avisar, o avisar de granizo que no llega. No está afiliada al Gobierno de Mendoza ni reemplaza las alertas oficiales de Contingencias Climáticas, Defensa Civil o el Servicio Meteorológico Nacional. No la uses como única protección para personas, vehículos o cultivos. En [Qué tan bien funciona](#qué-tan-bien-funciona) están los números.
+
+## Qué incluye
+
+- **Dos avisos:** granizo probable dentro de un radio que elegís, y granizo cuya trayectoria estimada pasa por tu casa.
+- **Datos del granizo más cercano:** distancia, dirección, velocidad, rumbo, probabilidad y minutos estimados de llegada.
+- **Una tarjeta con el radar animado sobre el mapa,** con tu ubicación, tu radio y la trayectoria estimada.
+- **Aviso de falta de datos:** si el radar deja de publicar, nunca queda en "sin peligro".
+
+## Requisitos
+
+- Home Assistant **2026.10 o posterior**.
+- Una ubicación dentro de la provincia de Mendoza.
+- Conexión a internet. No hace falta cuenta ni clave.
+
+## Instalación
+
+### Con el Marketplace (Home Assistant 2026.11 o posterior)
+1. Andá a **Ajustes → Marketplace**.
+2. Arriba a la derecha elegí **Add from link** (Agregar desde enlace).
+3. Pegá `https://github.com/gabri86/ha-radar-granizo`. Si te pregunta el tipo, elegí **Integración**.
+4. Abrí **Radar Granizo Mendoza**, instalala y reiniciá Home Assistant.
+
+### Con HACS (Home Assistant 2026.10)
+1. En HACS, abrí el menú de los tres puntos → **Repositorios personalizados**.
+2. Pegá `https://github.com/gabri86/ha-radar-granizo` y elegí la categoría **Integración**.
+3. Buscá **Radar Granizo Mendoza**, descargala y reiniciá Home Assistant.
+
+### Manual
+1. Copiá la carpeta `custom_components/radar_granizo` dentro de la carpeta `custom_components` de tu configuración de Home Assistant (la carpeta donde está `configuration.yaml`). Si `custom_components` no existe, creala.
+2. Reiniciá Home Assistant.
+
+Para actualizar a mano, reemplazá la carpeta entera y reiniciá.
+
+## Configuración
+
+Andá a **Ajustes → Dispositivos y servicios → Agregar integración → Radar Granizo Mendoza**.
+
+| Opción | Por defecto | Qué hace |
+|---|---|---|
+| Ubicación | La de tu Home Assistant | El punto que se vigila. |
+| Radio de aviso | 30 km (de 5 a 150) | Avisa si hay granizo probable a menos de esa distancia. |
+| Probabilidad mínima | 50 % (de 50 a 90) | Ignora zonas con una probabilidad menor. Con 50 % se tiene en cuenta todo lo que marca el radar. |
+
+Para cambiarlas después, entrá a **Configurar** en la integración. El radio y la probabilidad también son controles deslizantes que podés poner en un tablero.
+
+**¿Qué radio conviene?** Las tormentas que medimos se movían en general entre 5 y 50 km/h, con unos 33 km/h típicos. A esa velocidad, 30 km son cerca de 55 minutos y 15 km, menos de media hora. Un radio más grande avisa antes, pero con más avisos de granizo que no llega.
+
+## La tarjeta del mapa
+
+Editá un tablero, tocá **Agregar tarjeta** y buscá **Radar Granizo Mendoza**. No hay que agregar ningún recurso a mano. También podés usar una tarjeta manual:
+
+```yaml
+type: custom:radar-granizo-card
+capa: dbz
+zoom: 8
+```
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| `capa` | `dbz` (reflectividad: toda la lluvia) o `granizo` (solo granizo probable) | `dbz` |
+| `zoom` | Acercamiento inicial; un número más alto muestra más de cerca | `8` |
+
+- El círculo punteado es tu radio de aviso.
+- Cada zona con granizo probable tiene un círculo. En **rojo**, las que vienen hacia tu casa.
+- La línea con puntos es la trayectoria estimada a 10, 20 y 30 minutos.
+- El botón de reproducir anima la última hora.
+
+**Vas a ver manchas fijas sobre la cordillera en la capa de reflectividad, aunque esté despejado.** Son ecos de los cerros, no tormentas, y no disparan avisos.
+
+Si la tarjeta no aparece en la lista después de instalar, recargá la página con Ctrl + F5, o cerrá y volvé a abrir la app.
+
+## Entidades
+
+| Entidad | entity_id | Qué muestra |
+|---|---|---|
+| Estado | `sensor.radar_granizo_estado` | Resumen (ver abajo) |
+| Granizo en el radio | `binary_sensor.radar_granizo_en_radio` | Hay granizo probable dentro del radio |
+| Viene hacia casa | `binary_sensor.radar_granizo_viene_hacia_casa` | La trayectoria estimada pasa por tu ubicación |
+| Distancia | `sensor.radar_granizo_distancia` | Km al granizo probable más cercano |
+| Dirección | `sensor.radar_granizo_direccion` | Hacia dónde está, visto desde tu casa (`N`, `NE`, `E`, `SE`, `S`, `SO`, `O`, `NO`) |
+| Rumbo | `sensor.radar_granizo_rumbo` | Hacia dónde se mueve |
+| Velocidad | `sensor.radar_granizo_velocidad` | En km/h |
+| Probabilidad | `sensor.radar_granizo_probabilidad` | Piso de la franja que informa el radar: 70 significa "de 70 a 80 %" |
+| Llegada estimada | `sensor.radar_granizo_llegada` | Minutos; solo si viene hacia tu casa |
+| Radio de aviso | `number.radar_granizo_radio` | Control para cambiarlo |
+| Probabilidad mínima | `number.radar_granizo_probabilidad_minima` | Control para cambiarla |
+| Última imagen | `sensor.radar_granizo_ultima_imagen` | Hora de la última imagen usada |
+| Radar sin datos | `binary_sensor.radar_granizo_radar_sin_datos` | Encendido si la última imagen tiene más de 20 minutos |
+
+Cuando no hay granizo probable, los datos del más cercano aparecen como "desconocido". Es normal.
+
+**Valores de `sensor.radar_granizo_estado`**
+
+| Valor | Significa |
+|---|---|
+| `sin_granizo` | No hay granizo probable en toda la zona del radar |
+| `lejos` | Hay, pero fuera de tu radio |
+| `en_radio` | Hay dentro de tu radio, sin trayectoria hacia tu casa |
+| `viene` | La trayectoria estimada pasa por tu casa |
+| `encima` | Está a 3 km o menos |
+| `sin_datos` | El radar no publica imágenes nuevas: **no se sabe si hay peligro** |
+
+## Ejemplos de automatización
+
+La integración no manda notificaciones sola: hay que crear la automatización. Cambiá `notify.notify` por la acción de tu celular, por ejemplo `notify.mobile_app_tu_celular`.
+
+**Granizo dentro del radio, como máximo un aviso por hora**
+
+```yaml
+alias: Granizo en el radio
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.radar_granizo_en_radio
+    to: "on"
+conditions:
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is none
+         or (now() - this.attributes.last_triggered).total_seconds() > 3600 }}
+actions:
+  # Espera a que se actualicen todos los sensores de la misma imagen.
+  - delay: {seconds: 3}
+  - action: notify.notify
+    data:
+      title: Granizo probable cerca
+      message: >-
+        A {{ states('sensor.radar_granizo_distancia') | float(0) | round }} km
+        ({{ states('sensor.radar_granizo_direccion') }}), probabilidad de
+        {{ states('sensor.radar_granizo_probabilidad') }} % o más.
+mode: single
+```
+
+**Granizo en camino o encima**
+
+```yaml
+alias: Viene granizo a casa
+triggers:
+  - trigger: state
+    entity_id: sensor.radar_granizo_estado
+    to: [viene, encima]
+actions:
+  - delay: {seconds: 3}
+  - action: notify.notify
+    data:
+      title: >-
+        {% set min = states('sensor.radar_granizo_llegada') %}
+        {{ 'Viene granizo: unos ' ~ (min | float | round(0) | int) ~ ' min'
+           if is_number(min) else 'Viene granizo hacia tu casa' }}
+      message: >-
+        El más cercano está a {{ states('sensor.radar_granizo_distancia') | float(0) | round }} km
+        ({{ states('sensor.radar_granizo_direccion') }}).
+      data:
+        # Solo Android: entrega inmediata, por el canal de alarma.
+        ttl: 0
+        priority: high
+        channel: alarm_stream
+  # No repite la alarma durante 20 minutos.
+  - delay: {minutes: 20}
+mode: single
+max_exceeded: silent
+```
+
+**Probá el aviso antes de necesitarlo**, también con el celular en silencio: que suene o no depende del volumen de alarma, del modo No molestar y de cada teléfono.
+
+## Cómo decide
+
+1. Cada 2 minutos consulta si hay imágenes nuevas y descarga solo las que faltan.
+2. **Granizo en el radio** usa la capa de probabilidad de granizo que calcula Contingencias. Se activa si hay al menos 1 km² con la probabilidad mínima dentro del radio, y se sostiene 10 minutos para no parpadear.
+3. **Viene hacia casa** mide cuánto se movió cada tormenta comparando las imágenes de los últimos 18 minutos, y la proyecta en línea recta hasta 45 minutos. El margen es de 3 km más 0,2 km por cada minuto de anticipación. Pide dos imágenes que coincidan, salvo que el granizo ya esté encima.
+4. Los ecos fijos de los cerros se detectan comparando imágenes de varios días y no se usan para medir el movimiento.
+5. Si la última imagen tiene más de 20 minutos, los avisos pasan a **no disponible**. El radar a veces deja de publicar durante horas.
+
+## Qué tan bien funciona
+
+Se probó con las tormentas del 14 y del 16 al 17 de diciembre de 2026, simulando miles de ubicaciones en la provincia. "Llegar" quiere decir que el radar marcó granizo probable a menos de 3 km, **no** que se haya comprobado granizo en el suelo.
+
+| | Granizo en el radio (30 km) | Viene hacia casa |
+|---|---|---|
+| Avisó antes de que llegara | 86 % | 63 % |
+| Avisó al menos 10 min antes | 78 % | 51 % |
+| Anticipación mediana | 36 min | 10 min |
+| Avisos en los que después no llegó | 93 % | 72 % |
+
+- **El radio es lo más confiable para no perderte nada,** pero la mayoría de las veces el granizo no llega a tu casa.
+- **Que "Viene hacia casa" no se active no significa que estés a salvo:** no detectó más de un tercio de los casos. Hay tormentas que nacen cerca, giran o duran poco.
+
+Son pocas tormentas, así que estos números pueden cambiar. Si te pasa una cerca, contarlo en un [issue](https://github.com/gabri86/ha-radar-granizo/issues) ayuda mucho: departamento, fecha y hora, si avisó, con cuánta anticipación y si cayó granizo. Hacelo en el día o al siguiente, porque el radar guarda pocos días de imágenes. No hace falta que pongas tu dirección.
+
+## Privacidad y uso del servidor
+
+- Tu ubicación no sale de tu Home Assistant: las cuentas se hacen ahí. Al sitio de Contingencias solo se le piden las imágenes, iguales para todos.
+- El mapa de calles lo sirve Home Assistant, con datos de OpenStreetMap.
+- El intervalo de 2 minutos es fijo, para no cargar el servidor de la provincia. Es el mismo ritmo con el que publica imágenes.
+
+## Problemas
+
+| Qué pasa | Qué revisar |
+|---|---|
+| Estado `sin_datos` | Fijate si el [radar oficial](https://www2.contingencias.mendoza.gov.ar/radar/web/) muestra imágenes recientes. Si ahí tampoco hay, hay que esperar. |
+| No aparece la tarjeta | Ctrl + F5, o cerrar y abrir la app. Si sigue igual, reiniciá Home Assistant. |
+| El mapa de fondo está gris | Revisá que tengas Home Assistant 2026.10 o posterior y acceso a internet. |
+| "Esa ubicación está fuera del alcance del radar" | El punto elegido está lejos de Mendoza. La integración no sirve para esa zona. |
+
+Contingencias no publica una API documentada. Si cambia su sitio, la integración puede dejar de funcionar hasta que se actualice.
+
+Para reportar un problema, activá el registro de depuración, reiniciá y adjuntá al [issue](https://github.com/gabri86/ha-radar-granizo/issues) las líneas de `radar_granizo`:
+
+```yaml
+logger:
+  logs:
+    custom_components.radar_granizo: debug
+```
+
+## Desarrollo
+
+```bash
+pip install -r requirements-test.txt
+pytest
+```
+
+Las pruebas usan tormentas simuladas, así que no consultan el radar. `python tools/demo.py viene` (o `lejos`, o `nada`) levanta un radar falso para ver la tarjeta sin esperar una tormenta: cambiá `WEB_URL` en `const.py` por `http://127.0.0.1:9100/` mientras probás.
+
+## Licencia
+
+Código: MIT. La tarjeta incluye [Leaflet](https://leafletjs.com/) (BSD de 2 cláusulas, ver `LICENSE-leaflet`).
+
+Datos e imágenes del radar: Dirección de Contingencias Climáticas, Gobierno de Mendoza.

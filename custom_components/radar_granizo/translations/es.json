@@ -1,0 +1,101 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Radar Granizo Mendoza",
+        "description": "Avisa cuando hay granizo probable cerca o en camino, con las imágenes del radar de Contingencias Climáticas de Mendoza. Es una ayuda: no reemplaza las alertas oficiales.",
+        "data": {
+          "location": "Ubicación",
+          "radius": "Radio de aviso",
+          "probability": "Probabilidad mínima de granizo"
+        },
+        "data_description": {
+          "location": "Por defecto, la de tu casa en Home Assistant.",
+          "radius": "Avisa cuando hay granizo probable a menos de esta distancia.",
+          "probability": "Ignora las zonas con una probabilidad menor. Con 50 % se avisa de todo lo que marca el radar."
+        }
+      }
+    },
+    "error": {
+      "outside": "Esa ubicación está fuera del alcance del radar de Mendoza."
+    },
+    "abort": {
+      "single_instance_allowed": "Ya está configurada."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Radar Granizo Mendoza",
+        "data": {
+          "location": "Ubicación",
+          "radius": "Radio de aviso",
+          "probability": "Probabilidad mínima de granizo"
+        },
+        "data_description": {
+          "location": "Por defecto, la de tu casa en Home Assistant.",
+          "radius": "Avisa cuando hay granizo probable a menos de esta distancia.",
+          "probability": "Ignora las zonas con una probabilidad menor. Con 50 % se avisa de todo lo que marca el radar."
+        }
+      }
+    },
+    "error": {
+      "outside": "Esa ubicación está fuera del alcance del radar de Mendoza."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "estado": {
+        "name": "Estado",
+        "state": {
+          "sin_datos": "Sin datos del radar",
+          "sin_granizo": "Sin granizo",
+          "lejos": "Granizo lejos",
+          "en_radio": "Granizo en el radio",
+          "viene": "Viene hacia casa",
+          "encima": "Granizo encima"
+        }
+      },
+      "ultima_imagen": {
+        "name": "Última imagen"
+      },
+      "distancia": {
+        "name": "Distancia"
+      },
+      "direccion": {
+        "name": "Dirección"
+      },
+      "rumbo": {
+        "name": "Rumbo"
+      },
+      "velocidad": {
+        "name": "Velocidad"
+      },
+      "probabilidad": {
+        "name": "Probabilidad"
+      },
+      "llegada": {
+        "name": "Llegada estimada"
+      }
+    },
+    "binary_sensor": {
+      "en_radio": {
+        "name": "Granizo en el radio"
+      },
+      "viene_hacia_casa": {
+        "name": "Viene hacia casa"
+      },
+      "radar_sin_datos": {
+        "name": "Radar sin datos"
+      }
+    },
+    "number": {
+      "radio": {
+        "name": "Radio de aviso"
+      },
+      "probabilidad_minima": {
+        "name": "Probabilidad mínima"
+      }
+    }
+  }
+}

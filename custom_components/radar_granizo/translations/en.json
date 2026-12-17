@@ -1,0 +1,101 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mendoza Hail Radar",
+        "description": "Warns about probable hail nearby or on its way, using Mendoza's weather radar images. It does not replace official alerts.",
+        "data": {
+          "location": "Location",
+          "radius": "Warning radius",
+          "probability": "Minimum hail probability"
+        },
+        "data_description": {
+          "location": "Defaults to your Home Assistant home.",
+          "radius": "Warns when probable hail is closer than this.",
+          "probability": "Ignores areas with a lower probability."
+        }
+      }
+    },
+    "error": {
+      "outside": "That location is outside the Mendoza radar coverage."
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mendoza Hail Radar",
+        "data": {
+          "location": "Location",
+          "radius": "Warning radius",
+          "probability": "Minimum hail probability"
+        },
+        "data_description": {
+          "location": "Defaults to your Home Assistant home.",
+          "radius": "Warns when probable hail is closer than this.",
+          "probability": "Ignores areas with a lower probability."
+        }
+      }
+    },
+    "error": {
+      "outside": "That location is outside the Mendoza radar coverage."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "estado": {
+        "name": "Status",
+        "state": {
+          "sin_datos": "No radar data",
+          "sin_granizo": "No hail",
+          "lejos": "Hail far away",
+          "en_radio": "Hail within radius",
+          "viene": "Heading home",
+          "encima": "Hail overhead"
+        }
+      },
+      "ultima_imagen": {
+        "name": "Last image"
+      },
+      "distancia": {
+        "name": "Distance"
+      },
+      "direccion": {
+        "name": "Direction"
+      },
+      "rumbo": {
+        "name": "Heading"
+      },
+      "velocidad": {
+        "name": "Speed"
+      },
+      "probabilidad": {
+        "name": "Probability"
+      },
+      "llegada": {
+        "name": "Estimated arrival"
+      }
+    },
+    "binary_sensor": {
+      "en_radio": {
+        "name": "Hail within radius"
+      },
+      "viene_hacia_casa": {
+        "name": "Heading home"
+      },
+      "radar_sin_datos": {
+        "name": "Radar without data"
+      }
+    },
+    "number": {
+      "radio": {
+        "name": "Warning radius"
+      },
+      "probabilidad_minima": {
+        "name": "Minimum probability"
+      }
+    }
+  }
+}

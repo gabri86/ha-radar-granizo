@@ -1,0 +1,20 @@
+{
+  "domain": "radar_granizo",
+  "name": "Radar Granizo Mendoza",
+  "codeowners": [
+    "@gabri86"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/gabri86/ha-radar-granizo",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/gabri86/ha-radar-granizo/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
