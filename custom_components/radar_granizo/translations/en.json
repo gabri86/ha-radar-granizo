@@ -80,10 +80,18 @@
     },
     "binary_sensor": {
       "en_radio": {
-        "name": "Hail within radius"
+        "name": "Hail within radius",
+        "state": {
+          "on": "Detected",
+          "off": "Not detected"
+        }
       },
       "viene_hacia_casa": {
-        "name": "Heading home"
+        "name": "Heading home",
+        "state": {
+          "on": "Detected",
+          "off": "Not detected"
+        }
       },
       "radar_sin_datos": {
         "name": "Radar without data"

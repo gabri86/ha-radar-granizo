@@ -81,6 +81,9 @@ async def test_radius_changes_without_download(hass, aioclient_mock):
 @pytest.mark.freeze_time(NOW)
 async def test_clear_sky(hass, aioclient_mock):
     await setup(hass, aioclient_mock, peak=0)
+    # Nunca tiene que decir "Seguro".
+    for key in ("en_radio", "viene_hacia_casa"):
+        assert "device_class" not in hass.states.get(f"binary_sensor.radar_granizo_{key}").attributes
     assert st(hass, "sensor.radar_granizo_estado") == "sin_granizo"
     assert st(hass, "sensor.radar_granizo_distancia") == "unknown"
     assert st(hass, "binary_sensor.radar_granizo_en_radio") == "off"

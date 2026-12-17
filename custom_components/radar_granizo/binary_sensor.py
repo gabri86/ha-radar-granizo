@@ -1,4 +1,8 @@
-"""Avisos de granizo."""
+"""Avisos de granizo.
+
+No usan la clase "safety" a propósito: Home Assistant mostraría "Seguro" cuando
+están apagados, y que no se detecte granizo no garantiza que no haya peligro.
+"""
 
 from __future__ import annotations
 
@@ -21,8 +25,6 @@ async def async_setup_entry(
 class InRadius(FreshEntity, BinarySensorEntity):
     """Hay granizo probable dentro del radio (no depende del pronóstico)."""
 
-    _attr_device_class = BinarySensorDeviceClass.SAFETY
-
     def __init__(self, coordinator: RadarCoordinator) -> None:
         super().__init__(coordinator, "binary_sensor", "en_radio")
 
@@ -33,8 +35,6 @@ class InRadius(FreshEntity, BinarySensorEntity):
 
 class Incoming(FreshEntity, BinarySensorEntity):
     """La trayectoria estimada pasa por la ubicación."""
-
-    _attr_device_class = BinarySensorDeviceClass.SAFETY
 
     def __init__(self, coordinator: RadarCoordinator) -> None:
         super().__init__(coordinator, "binary_sensor", "viene_hacia_casa")

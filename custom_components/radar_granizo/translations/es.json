@@ -80,10 +80,18 @@
     },
     "binary_sensor": {
       "en_radio": {
-        "name": "Granizo en el radio"
+        "name": "Granizo en el radio",
+        "state": {
+          "on": "Detectado",
+          "off": "No detectado"
+        }
       },
       "viene_hacia_casa": {
-        "name": "Viene hacia casa"
+        "name": "Viene hacia casa",
+        "state": {
+          "on": "Detectado",
+          "off": "No detectado"
+        }
       },
       "radar_sin_datos": {
         "name": "Radar sin datos"
