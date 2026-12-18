@@ -3,6 +3,7 @@ import * as L from "./leaflet.js";
 
 const CSS_URL = new URL("./leaflet.css", import.meta.url).href;
 const LAYERS = { dbz: "Reflectividad", granizo: "Granizo" };
+const LAYER_ICONS = { dbz: "mdi:radar", granizo: "mdi:weather-hail" };
 const CARDINALS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
 const cardinal = (deg) => CARDINALS[Math.round(deg / 45) % 8];
 
@@ -48,7 +49,13 @@ const STYLE = `
   .scale .unit { flex: none; align-self: flex-end; padding-left: 6px; }
   .scale i { display: block; height: 8px; }
   .leaflet-container { font: inherit; }
-  ha-card.compacta .status { padding: 8px 14px; }
+  ha-card.compacta .status { padding: 8px 8px 8px 14px; }
+  .status .text { flex: 1; min-width: 0; }
+  .mini { display: flex; flex: none; gap: 2px; padding: 2px; border-radius: 22px;
+    background: var(--secondary-background-color); }
+  .mini button { padding: 0; width: 40px; min-height: 36px; display: grid; place-items: center; background: none; }
+  .mini button[aria-pressed="true"] { background: var(--primary-color); }
+  .mini ha-icon { --mdc-icon-size: 20px; color: inherit; }
   /* Se ajusta al alto de la tarjeta, pero nunca queda en cero (tableros sin alto fijo). */
   ha-card.compacta .map { min-height: 140px; }
   ha-card.compacta .controls { display: none; }
@@ -158,7 +165,13 @@ class RadarGranizoCard extends HTMLElement {
       <ha-card class="${this._config.compacta ? "compacta" : ""}">
         <div class="status" role="status">
           <ha-icon icon="mdi:radar"></ha-icon>
-          <div><div class="title">Cargando el radar…</div><div class="detail"></div></div>
+          <div class="text"><div class="title">Cargando el radar…</div><div class="detail"></div></div>
+          ${this._config.compacta
+            ? `<div class="mini" role="group" aria-label="Capa del radar">${Object.entries(LAYERS)
+                .map(([k, name]) =>
+                  `<button class="layer" data-kind="${k}" aria-label="${name}" title="${name}"><ha-icon icon="${LAYER_ICONS[k]}"></ha-icon></button>`)
+                .join("")}</div>`
+            : ""}
         </div>
         <div class="map"></div>
         <div class="controls">
