@@ -12,6 +12,11 @@ const DBZ_SCALE = [
   ["#d2883b", "45"], ["#fac431", "48"], ["#fefa03", "51"], ["#fe9a58", "54"],
   ["#fe5f05", "57"], ["#fd341c", "60"], ["#808080", "65"], ["#d3d3d3", "70"],
 ];
+// Tramos de DBZ_SCALE (desde, hasta) con el nombre de la leyenda oficial.
+const DBZ_GROUPS = [
+  [0, 3, "Llovizna"], [3, 7, "Lluvia moderada"], [7, 10, "Lluvia fuerte"],
+  [10, 12, "Prob. granizo"], [12, 16, "Granizo"],
+];
 const HAIL_SCALE = [
   ["#006400", "50"], ["#9acd32", "60"], ["#ff7f50", "70"], ["#ff4500", "80"], ["#ff0000", "90"],
 ];
@@ -44,8 +49,14 @@ const STYLE = `
   .scale i { display: block; height: 8px; }
   .leaflet-container { font: inherit; }
   ha-card.compacta .status { padding: 8px 14px; }
-  ha-card.compacta .map { min-height: 0; }
-  ha-card.compacta .controls, ha-card.compacta .scale { display: none; }
+  /* Se ajusta al alto de la tarjeta, pero nunca queda en cero (tableros sin alto fijo). */
+  ha-card.compacta .map { min-height: 140px; }
+  ha-card.compacta .controls { display: none; }
+  ha-card.compacta .scale { padding: 6px 14px 8px; }
+  .scale.grupos { gap: 2px; }
+  .scale.grupos span { white-space: normal; line-height: 1.2; }
+  .scale.grupos b { display: flex; height: 8px; margin-bottom: 2px; }
+  .scale.grupos b i { flex: 1; height: auto; }
   .leaflet-control-attribution { font-size: 10px; }
 `;
 
@@ -96,7 +107,7 @@ class RadarGranizoCard extends HTMLElement {
 
   getGridOptions() {
     return this._config?.compacta
-      ? { columns: 12, rows: 4, min_columns: 6, min_rows: 3 }
+      ? { columns: 12, rows: 5, min_columns: 6, min_rows: 4 }
       : { columns: 12, rows: 8, min_columns: 6, min_rows: 6 };
   }
 
@@ -191,7 +202,19 @@ class RadarGranizoCard extends HTMLElement {
       b.setAttribute("aria-pressed", String(b.dataset.kind === this._kind));
     });
     const hail = this._kind === "granizo";
-    this._$(".scale").innerHTML = (hail ? HAIL_SCALE : DBZ_SCALE)
+    const scale = this._$(".scale");
+    scale.classList.toggle("grupos", !!this._config.compacta && !hail);
+    if (this._config.compacta && !hail) {
+      // En compacto, la reflectividad se agrupa con palabras, como la leyenda oficial.
+      scale.innerHTML = DBZ_GROUPS.map(
+        ([from, to, name]) =>
+          `<span style="flex:${to - from} 1 0"><b>${DBZ_SCALE.slice(from, to)
+            .map(([c]) => `<i style="background:${c}"></i>`)
+            .join("")}</b>${name}</span>`
+      ).join("");
+      return;
+    }
+    scale.innerHTML = (hail ? HAIL_SCALE : DBZ_SCALE)
       .map(([c, v]) => `<span><i style="background:${c}"></i>${v}</span>`)
       .join("") + `<span class="unit">${hail ? "%" : "dBZ"}</span>`;
   }
