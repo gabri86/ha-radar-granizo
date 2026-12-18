@@ -68,6 +68,7 @@ zoom: 8
 |---|---|---|
 | `capa` | `dbz` (reflectividad: toda la lluvia) o `granizo` (solo granizo probable) | `dbz` |
 | `zoom` | Acercamiento inicial; un número más alto muestra más de cerca | `8` |
+| `compacta` | `true` muestra solo el estado y el mapa con la imagen más reciente, sin reproducción, botones de capa ni escala, y el mapa se ajusta al alto que le des a la tarjeta. Sirve para dashboards de celular | `false` |
 
 - El círculo punteado es tu radio de aviso.
 - Cada zona con granizo probable tiene un círculo. En **rojo**, las que vienen hacia tu casa.

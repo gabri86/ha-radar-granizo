@@ -43,6 +43,9 @@ const STYLE = `
   .scale .unit { flex: none; align-self: flex-end; padding-left: 6px; }
   .scale i { display: block; height: 8px; }
   .leaflet-container { font: inherit; }
+  ha-card.compacta .status { padding: 8px 14px; }
+  ha-card.compacta .map { min-height: 0; }
+  ha-card.compacta .controls, ha-card.compacta .scale { display: none; }
   .leaflet-control-attribution { font-size: 10px; }
 `;
 
@@ -80,16 +83,21 @@ class RadarGranizoCard extends HTMLElement {
     if (config.capa && !LAYERS[config.capa]) {
       throw new Error('"capa" debe ser "dbz" o "granizo"');
     }
-    this._config = { capa: "dbz", zoom: 8, ...config };
+    if (config.compacta !== undefined && typeof config.compacta !== "boolean") {
+      throw new Error('"compacta" debe ser true o false');
+    }
+    this._config = { capa: "dbz", zoom: 8, compacta: false, ...config };
     this._kind = this._config.capa;
   }
 
   getCardSize() {
-    return 8;
+    return this._config?.compacta ? 4 : 8;
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 8, min_columns: 6, min_rows: 6 };
+    return this._config?.compacta
+      ? { columns: 12, rows: 4, min_columns: 6, min_rows: 3 }
+      : { columns: 12, rows: 8, min_columns: 6, min_rows: 6 };
   }
 
   set hass(hass) {
@@ -136,7 +144,7 @@ class RadarGranizoCard extends HTMLElement {
     root.innerHTML = `
       <link rel="stylesheet" href="${CSS_URL}">
       <style>${STYLE}</style>
-      <ha-card>
+      <ha-card class="${this._config.compacta ? "compacta" : ""}">
         <div class="status" role="status">
           <ha-icon icon="mdi:radar"></ha-icon>
           <div><div class="title">Cargando el radar…</div><div class="detail"></div></div>
