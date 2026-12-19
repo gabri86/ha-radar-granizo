@@ -1,4 +1,4 @@
-"""Sensores del granizo más cercano."""
+"""Sensores de la célula principal (la que viene hacia casa, o la más cercana)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ class RadarSensorDescription(SensorEntityDescription):
 
 
 def _near(fn: Callable[[Cell], float | str | None]) -> Callable[[RadarData], float | str | None]:
-    return lambda data: fn(data.nearest) if data.nearest else None
+    return lambda data: fn(data.main) if data.main else None
 
 
 SENSORS = (
@@ -63,6 +63,11 @@ SENSORS = (
         value=_near(lambda c: c.probability),
     ),
     RadarSensorDescription(
+        key="tormentas_en_radio",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda data: data.count_in_radius,
+    ),
+    RadarSensorDescription(
         key="llegada",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
@@ -80,7 +85,7 @@ async def async_setup_entry(
 
 
 class RadarSensor(FreshEntity, SensorEntity):
-    """Un dato de la célula más cercana."""
+    """Un dato de la célula principal: la que viene y llega antes, o la más cercana."""
 
     entity_description: RadarSensorDescription
 

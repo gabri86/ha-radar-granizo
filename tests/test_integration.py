@@ -156,3 +156,47 @@ async def test_unload(hass, aioclient_mock):
     entry = await setup(hass, aioclient_mock)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+@pytest.mark.freeze_time(NOW)
+async def test_two_storms_main_is_the_one_coming(hass, aioclient_mock):
+    """Una cerca que se aleja y otra más lejos que viene: los datos son de la que viene."""
+    await setup(hass, aioclient_mock, speed=(-0.6, 0.0), start=(0.0, 22.0), extra=[((0.6, 0.0), (-40.0, 0.0))])
+    assert st(hass, "sensor.radar_granizo_estado") == "viene"
+    assert st(hass, "sensor.radar_granizo_direccion") == "O"
+    assert st(hass, "sensor.radar_granizo_rumbo") == "E"
+    assert float(st(hass, "sensor.radar_granizo_distancia")) > 25
+    assert st(hass, "sensor.radar_granizo_tormentas_en_radio") == "1"
+    event = hass.states.get("event.radar_granizo_aviso")
+    assert event.attributes["event_type"] == "viene"
+    assert event.attributes["direccion"] == "O"
+
+
+async def test_one_alert_per_storm(hass, aioclient_mock, freezer):
+    """El aviso sale una vez por tormenta, y otra vez si aparece una nueva que viene."""
+    freezer.move_to(NOW)
+    await setup(hass, aioclient_mock)
+    first = hass.states.get("event.radar_granizo_aviso").attributes["celula"]
+    fired = []
+    hass.bus.async_listen(
+        "state_changed",
+        lambda e: e.data["entity_id"] == "event.radar_granizo_aviso"
+        and fired.append(e.data["new_state"].attributes.get("celula")),
+    )
+
+    async def tick(minute, extra=()):
+        freezer.tick(timedelta(minutes=2))
+        # La primera sigue su camino hacia el este; `extra` son tormentas nuevas.
+        serve(aioclient_mock, publish(
+            dt_util.utcnow().replace(second=0, microsecond=0), HOME,
+            start=(-40.0 + 0.6 * minute, 0.0), minutes=0, old=False, extra=extra,
+        ))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    for m in (2, 4, 6):  # la misma tormenta sigue viniendo: no se repite
+        await tick(m)
+    assert fired == []
+    for m in range(8, 26, 2):  # aparece otra desde el norte, que baja
+        await tick(m, extra=[((0.0, 0.6), (5.0, -50.0 + 0.6 * (m - 8)))])
+    assert len(fired) == 1 and fired[0] != first

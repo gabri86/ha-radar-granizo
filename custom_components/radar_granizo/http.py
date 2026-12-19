@@ -45,6 +45,7 @@ def _payload(coordinator: RadarCoordinator) -> dict[str, Any]:
         "time": data.time.isoformat() if data.time else None,
         "eta": data.eta,
         "cells": [asdict(c) for c in data.cells] if data.fresh else [],
+        "main": data.cells.index(data.main) if data.fresh and data.main in data.cells else 0,
         "frames": {
             kind: [w.strftime(_STAMP) for w in sorted(frames)]
             for kind, frames in coordinator.frames.items()

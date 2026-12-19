@@ -15,7 +15,7 @@ from .const import DOMAIN, VERSION
 from .coordinator import RadarConfigEntry, RadarCoordinator
 from .http import async_register_api
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.NUMBER, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -62,14 +63,15 @@ class RadarData:
     in_radius: bool = False
     incoming: bool = False
     eta: float | None = None
+    main: radar.Cell | None = None
+    count_in_radius: int = 0
+    # Avisos nuevos de esta actualización: ("viene" | "encima", célula).
+    events: list[tuple[str, radar.Cell]] = field(default_factory=list)
 
     @property
     def fresh(self) -> bool:
         return self.time is not None and dt_util.utcnow() - self.time <= STALE_AFTER
 
-    @property
-    def nearest(self) -> radar.Cell | None:
-        return self.cells[0] if self.cells else None
 
     @property
     def status(self) -> str:
@@ -122,6 +124,11 @@ class RadarCoordinator(DataUpdateCoordinator[RadarData]):
         self._lock = asyncio.Lock()
         self._filling = False
         self._failing = False
+        # Seguimiento de células: (hora, x km, y km, vx, vy km/min, id).
+        self._known: list[tuple[datetime, float, float, float, float, int]] = []
+        self._next_id = 1
+        self._alerted: dict[int, set[str]] = {}
+        self._hit_frames: dict[int, set[datetime]] = {}
 
     # --- Opciones ----------------------------------------------------------
 
@@ -310,18 +317,82 @@ class RadarCoordinator(DataUpdateCoordinator[RadarData]):
                     )
                 )
             cache[key] = cells
-            recent.append(cells)
+            self._track(when, cells)
+            recent.append((when, cells))
         self._cache = cache
-        latest = recent[-1]
-        hits = [[c for c in cells if c.hits] for cells in recent]
-        # Para evitar falsas alarmas hacen falta dos imágenes que coincidan, salvo
-        # que el granizo ya esté encima.
-        incoming = sum(bool(h) for h in hits) >= 2 or any(c.eta == 0 for c in hits[-1])
-        etas = [c.eta for c in hits[-1] if c.eta is not None]
+        latest = recent[-1][1]
+        # Una célula "viene" cuando su trayectoria pasa por la ubicación en dos
+        # imágenes, o cuando ya está encima. Se sostiene mientras siga en HOLD.
+        for when, cells in recent:
+            for c in cells:
+                if c.hits:
+                    self._hit_frames.setdefault(c.id, set()).add(when)
+        confirmed = {
+            c.id
+            for _, cells in recent
+            for c in cells
+            if c.hits and (c.eta == 0 or len(self._hit_frames.get(c.id, ())) >= 2)
+        }
+        coming = sorted(
+            (c for c in latest if c.id in confirmed and c.hits),
+            key=lambda c: (c.eta if c.eta is not None else 999, c.distance),
+        )
+        main = coming[0] if coming else next(
+            (c for c in latest if c.id in confirmed), latest[0] if latest else None
+        )
+        events = []
+        for c in latest:
+            done = self._alerted.setdefault(c.id, set())
+            if c.distance <= 3 and "encima" not in done:
+                events.append(("encima", c))
+                done.update(("encima", "viene"))
+            elif c.id in confirmed and c.hits and "viene" not in done:
+                events.append(("viene", c))
+                done.add("viene")
         return RadarData(
             time=newest,
             cells=latest,
-            in_radius=any(c.distance <= self.radius for cells in recent for c in cells),
-            incoming=incoming,
-            eta=min(etas) if incoming and etas else None,
+            in_radius=any(c.distance <= self.radius for _, cells in recent for c in cells),
+            incoming=bool(confirmed),
+            eta=coming[0].eta if coming else None,
+            main=main,
+            count_in_radius=sum(c.distance <= self.radius for c in latest),
+            events=events,
         )
+
+    def _track(self, when: datetime, cells: list[radar.Cell]) -> None:
+        """Asigna a cada célula el id de la que era en imágenes anteriores."""
+        self._known = [k for k in self._known if when - k[0] <= HISTORY]
+        live = {k[5] for k in self._known}
+        for gone in [i for i in self._alerted if i not in live]:
+            self._alerted.pop(gone, None)
+            self._hit_frames.pop(gone, None)
+        pairs = []
+        for n, c in enumerate(cells):
+            x, y = radar.to_km(c.lat, c.lon)
+            for t0, x0, y0, vx, vy, ident in self._known:
+                # También hacia atrás: las imágenes recientes se recalculan en cada
+                # actualización y tienen que conservar el id que ya tenían.
+                dt = (when - t0).total_seconds() / 60
+                d = math.hypot(x0 + vx * dt - x, y0 + vy * dt - y)
+                if d <= 6 + 0.3 * abs(dt):
+                    pairs.append((d, dt, n, ident))
+        used_cells, used_ids = set(), set()
+        for _, _, n, ident in sorted(pairs):
+            if n not in used_cells and ident not in used_ids:
+                cells[n].id = ident
+                used_cells.add(n)
+                used_ids.add(ident)
+        for n, c in enumerate(cells):
+            if n not in used_cells:
+                c.id = self._next_id
+                self._next_id += 1
+            vx = vy = 0.0
+            if c.speed and c.heading is not None:
+                vx = math.sin(math.radians(c.heading)) * c.speed / 60
+                vy = -math.cos(math.radians(c.heading)) * c.speed / 60
+            if any(k[5] == c.id and k[0] > when for k in self._known):
+                continue  # ya hay una posición más nueva de esta célula
+            x, y = radar.to_km(c.lat, c.lon)
+            self._known = [k for k in self._known if k[5] != c.id]
+            self._known.append((when, x, y, vx, vy, c.id))

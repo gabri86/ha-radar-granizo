@@ -11,7 +11,8 @@ Integración no oficial que avisa cuando hay **granizo probable cerca de tu casa
 ## Qué incluye
 
 - **Dos avisos:** granizo probable dentro de un radio que elegís, y granizo cuya trayectoria estimada pasa por tu casa.
-- **Datos del granizo más cercano:** distancia, dirección, velocidad, rumbo, probabilidad y minutos estimados de llegada.
+- **Datos de la tormenta principal:** distancia, dirección, velocidad, rumbo, probabilidad y minutos estimados de llegada. La principal es la que viene hacia tu casa y llega antes; si ninguna viene, la más cercana.
+- **Un aviso por tormenta:** si llega otra mientras la primera sigue viniendo, vuelve a avisar.
 - **Una tarjeta con el radar animado sobre el mapa,** con tu ubicación, tu radio y la trayectoria estimada.
 - **Aviso de falta de datos:** si el radar deja de publicar, nunca queda en "sin peligro".
 
@@ -86,7 +87,9 @@ Si la tarjeta no aparece en la lista después de instalar, recargá la página c
 | Estado | `sensor.radar_granizo_estado` | Resumen (ver abajo) |
 | Granizo en el radio | `binary_sensor.radar_granizo_en_radio` | Hay granizo probable dentro del radio |
 | Viene hacia casa | `binary_sensor.radar_granizo_viene_hacia_casa` | La trayectoria estimada pasa por tu ubicación |
-| Distancia | `sensor.radar_granizo_distancia` | Km al granizo probable más cercano |
+| Aviso de granizo | `event.radar_granizo_aviso` | Se dispara una vez por tormenta: `viene` cuando su trayectoria pasa por tu casa y `encima` si llega. Trae los datos de esa tormenta (ver abajo) |
+| Tormentas en el radio | `sensor.radar_granizo_tormentas_en_radio` | Cuántas zonas de granizo probable hay dentro del radio |
+| Distancia | `sensor.radar_granizo_distancia` | Km a la tormenta principal |
 | Dirección | `sensor.radar_granizo_direccion` | Hacia dónde está, visto desde tu casa (`N`, `NE`, `E`, `SE`, `S`, `SO`, `O`, `NO`) |
 | Rumbo | `sensor.radar_granizo_rumbo` | Hacia dónde se mueve |
 | Velocidad | `sensor.radar_granizo_velocidad` | En km/h |
@@ -97,7 +100,9 @@ Si la tarjeta no aparece en la lista después de instalar, recargá la página c
 | Última imagen | `sensor.radar_granizo_ultima_imagen` | Hora de la última imagen usada |
 | Radar sin datos | `binary_sensor.radar_granizo_radar_sin_datos` | Encendido si la última imagen tiene más de 20 minutos |
 
-Cuando no hay granizo probable, los datos del más cercano aparecen como "desconocido". Es normal.
+Distancia, dirección, rumbo, velocidad y probabilidad describen la **tormenta principal**: la que viene hacia tu casa y llega antes o, si ninguna viene, la más cercana. Cuando no hay granizo probable aparecen como "desconocido". Es normal.
+
+**Atributos de `event.radar_granizo_aviso`:** `celula` (número que identifica la tormenta mientras se la sigue), `distancia`, `direccion`, `rumbo`, `velocidad`, `probabilidad`, `llegada` (minutos), `latitud` y `longitud`.
 
 **Valores de `sensor.radar_granizo_estado`**
 
@@ -140,34 +145,34 @@ actions:
 mode: single
 ```
 
-**Granizo en camino o encima**
+**Granizo en camino o encima, una vez por tormenta**
+
+Usa el evento, que ya trae los datos de la tormenta que avisa. Si viene otra, avisa de nuevo.
 
 ```yaml
 alias: Viene granizo a casa
 triggers:
   - trigger: state
-    entity_id: sensor.radar_granizo_estado
-    to: [viene, encima]
+    entity_id: event.radar_granizo_aviso
+    not_from: [unavailable, unknown]
 actions:
-  - delay: {seconds: 3}
+  - variables:
+      a: "{{ trigger.to_state.attributes }}"
   - action: notify.notify
     data:
       title: >-
-        {% set min = states('sensor.radar_granizo_llegada') %}
-        {{ 'Viene granizo: unos ' ~ (min | float | round(0) | int) ~ ' min'
-           if is_number(min) else 'Viene granizo hacia tu casa' }}
+        {% if a.event_type == 'encima' %}Granizo probable encima de tu casa
+        {% elif a.llegada is number %}Viene granizo: unos {{ a.llegada | round(0) | int }} min
+        {% else %}Viene granizo hacia tu casa{% endif %}
       message: >-
-        El más cercano está a {{ states('sensor.radar_granizo_distancia') | float(0) | round }} km
-        ({{ states('sensor.radar_granizo_direccion') }}).
+        A {{ a.distancia | round(0) | int }} km ({{ a.direccion }}), probabilidad de
+        {{ a.probabilidad }} % o más.
       data:
         # Solo Android: entrega inmediata, por el canal de alarma.
         ttl: 0
         priority: high
         channel: alarm_stream
-  # No repite la alarma durante 20 minutos.
-  - delay: {minutes: 20}
-mode: single
-max_exceeded: silent
+mode: queued
 ```
 
 **Probá el aviso antes de necesitarlo**, también con el celular en silencio: que suene o no depende del volumen de alarma, del modo No molestar y de cada teléfono.
@@ -176,9 +181,10 @@ max_exceeded: silent
 
 1. Cada 2 minutos consulta si hay imágenes nuevas y descarga solo las que faltan.
 2. **Granizo en el radio** usa la capa de probabilidad de granizo que calcula Contingencias. Se activa si hay al menos 1 km² con la probabilidad mínima dentro del radio, y se sostiene 10 minutos para no parpadear.
-3. **Viene hacia casa** mide cuánto se movió cada tormenta comparando las imágenes de los últimos 18 minutos, y la proyecta en línea recta hasta 45 minutos. El margen es de 3 km más 0,2 km por cada minuto de anticipación. Pide dos imágenes que coincidan, salvo que el granizo ya esté encima.
-4. Los ecos fijos de los cerros se detectan comparando imágenes de varios días y no se usan para medir el movimiento.
-5. Si la última imagen tiene más de 20 minutos, los avisos pasan a **no disponible**. El radar a veces deja de publicar durante horas.
+3. **Cada tormenta se sigue entre imágenes** comparando dónde estaba, hacia dónde iba y dónde aparece después. Así los avisos salen una vez por tormenta.
+4. **Viene hacia casa** mide cuánto se movió cada tormenta comparando las imágenes de los últimos 18 minutos, y la proyecta en línea recta hasta 45 minutos. El margen es de 3 km más 0,2 km por cada minuto de anticipación. Pide dos imágenes en las que la trayectoria de esa misma tormenta pase por tu casa, salvo que ya esté encima.
+5. Los ecos fijos de los cerros se detectan comparando imágenes de varios días y no se usan para medir el movimiento.
+6. Si la última imagen tiene más de 20 minutos, los avisos pasan a **no disponible**. El radar a veces deja de publicar durante horas.
 
 ## Qué tan bien funciona
 

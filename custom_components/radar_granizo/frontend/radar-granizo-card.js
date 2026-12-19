@@ -281,7 +281,8 @@ class RadarGranizoCard extends HTMLElement {
 
   _drawStatus() {
     const { status, cells, eta, radius, time } = this._data;
-    const near = cells[0];
+    // La principal: la que viene hacia la ubicación, o la más cercana.
+    const near = cells[this._data.main ?? 0];
     const where = near
       ? `A ${Math.round(near.distance)} km al ${cardinal(near.bearing)}, ${near.probability} % o más de probabilidad` +
         (near.heading != null ? `. Va hacia el ${cardinal(near.heading)} a ${near.speed} km/h` : "")

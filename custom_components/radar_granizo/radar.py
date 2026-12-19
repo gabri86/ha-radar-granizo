@@ -233,6 +233,7 @@ class Cell:
     hits: bool = False
     eta: float | None = None
     track: list[list[float]] = field(default_factory=list)
+    id: int = 0  # identifica la misma célula entre imágenes
 
 
 def analyze(

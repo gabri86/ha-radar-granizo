@@ -36,8 +36,13 @@ def scene(storms, seed=0, clutter=True, scale=2):
     return png(dbz, radar.DBZ_PALETTE, scale), png(hail, radar.HAIL_PALETTE, scale)
 
 
-def publish(newest, home, speed=(0.6, 0.0), start=(-40.0, 0.0), minutes=60, old=True, peak=66):
-    """Archivos de una tormenta que en `newest` está en home+start y se mueve a speed (km/min)."""
+def publish(
+    newest, home, speed=(0.6, 0.0), start=(-40.0, 0.0), minutes=60, old=True, peak=66, extra=()
+):
+    """Archivos de una tormenta que en `newest` está en home+start y se mueve a speed (km/min).
+
+    extra: más tormentas, cada una como (speed, start).
+    """
     files, listing = {}, {}
     hx, hy = home
     times = [(newest - timedelta(minutes=m), True) for m in range(minutes, -1, -2)]
@@ -46,7 +51,10 @@ def publish(newest, home, speed=(0.6, 0.0), start=(-40.0, 0.0), minutes=60, old=
     for n, (when, active) in enumerate(times):
         back = (newest - when).total_seconds() / 60
         storm = (
-            [(hx + start[0] - speed[0] * back, hy + start[1] - speed[1] * back, peak, 9)]
+            [
+                (hx + st[0] - sp[0] * back, hy + st[1] - sp[1] * back, peak, 9)
+                for sp, st in [(speed, start), *extra]
+            ]
             if active and peak
             else []
         )

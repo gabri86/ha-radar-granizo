@@ -76,6 +76,9 @@
       },
       "llegada": {
         "name": "Llegada estimada"
+      },
+      "tormentas_en_radio": {
+        "name": "Tormentas en el radio"
       }
     },
     "binary_sensor": {
@@ -103,6 +106,19 @@
       },
       "probabilidad_minima": {
         "name": "Probabilidad mínima"
+      }
+    },
+    "event": {
+      "aviso": {
+        "name": "Aviso de granizo",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "viene": "Viene hacia casa",
+              "encima": "Granizo encima"
+            }
+          }
+        }
       }
     }
   }

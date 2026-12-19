@@ -76,6 +76,9 @@
       },
       "llegada": {
         "name": "Estimated arrival"
+      },
+      "tormentas_en_radio": {
+        "name": "Storms within radius"
       }
     },
     "binary_sensor": {
@@ -103,6 +106,19 @@
       },
       "probabilidad_minima": {
         "name": "Minimum probability"
+      }
+    },
+    "event": {
+      "aviso": {
+        "name": "Hail alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "viene": "Heading home",
+              "encima": "Hail overhead"
+            }
+          }
+        }
       }
     }
   }
