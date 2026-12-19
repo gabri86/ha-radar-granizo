@@ -8,6 +8,12 @@ Integración no oficial que avisa cuando hay **granizo probable cerca de tu casa
 > [!WARNING]
 > **Versión beta. Es una ayuda, no un sistema de alerta.** Puede no avisar, o avisar de granizo que no llega. No está afiliada al Gobierno de Mendoza ni reemplaza las alertas oficiales de Contingencias Climáticas, Defensa Civil o el Servicio Meteorológico Nacional. No la uses como única protección para personas, vehículos o cultivos. En [Qué tan bien funciona](#qué-tan-bien-funciona) están los números.
 
+| Reflectividad | Granizo | Sensores |
+|---|---|---|
+| ![Tarjeta con la reflectividad del radar, una tormenta dentro del radio y su trayectoria](docs/reflectividad.png) | ![Tarjeta con la capa de granizo probable](docs/granizo.png) | ![Sensores y controles de la integración](docs/sensores.png) |
+
+*Una tormenta real del 19 de diciembre de 2026: está dentro del radio de 50 km, pero su trayectoria va hacia el noreste, así que "Viene hacia casa" no se activa.*
+
 ## Qué incluye
 
 - **Dos avisos:** granizo probable dentro de un radio que elegís, y granizo cuya trayectoria estimada pasa por tu casa.
