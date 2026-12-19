@@ -152,9 +152,11 @@ Usa el evento, que ya trae los datos de la tormenta que avisa. Si viene otra, av
 ```yaml
 alias: Viene granizo a casa
 triggers:
-  - trigger: state
-    entity_id: event.radar_granizo_aviso
-    not_from: [unavailable, unknown]
+  - trigger: event.received
+    target:
+      entity_id: event.radar_granizo_aviso
+    options:
+      event_type: [viene, encima]
 actions:
   - variables:
       a: "{{ trigger.to_state.attributes }}"
