@@ -1,4 +1,7 @@
-pytest-homeassistant-custom-component
+# Versiones fijas: la última del paquete de pruebas puede traer dependencias incompatibles.
+pytest-homeassistant-custom-component==0.13.375
+homeassistant==2026.10.4
+habluetooth==9.0.0
+home-assistant-frontend==20260930.5
 numpy
 Pillow
-home-assistant-frontend
