@@ -63,7 +63,30 @@ Para cambiarlas después, entrá a **Configurar** en la integración. El radio y
 
 ## La tarjeta del mapa
 
-Editá un tablero, tocá **Agregar tarjeta** y buscá **Radar Granizo Mendoza**. No hay que agregar ningún recurso a mano. También podés usar una tarjeta manual:
+Editá un tablero, tocá **Agregar tarjeta** y buscá **Radar Granizo Mendoza**. No hay que agregar ningún recurso a mano.
+
+La tarjeta no tiene editor visual: se configura con unas pocas líneas de YAML. Al agregarla se abre el editor de código; pegá ahí cualquiera de los ejemplos de abajo.
+
+### Opciones
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| `capa` | `dbz`: reflectividad, toda la lluvia. `granizo`: solo granizo probable | `dbz` |
+| `compacta` | `true`: solo el resumen, el mapa con la imagen más reciente y la escala. Sin reproducción, con dos botones arriba a la derecha para cambiar de capa | `false` |
+| `zoom` | Acercamiento inicial, en números enteros (ver abajo) | `8` |
+
+| `zoom` | Qué se ve, en una tarjeta de unos 400 píxeles de ancho |
+|---|---|
+| `7` | Unos 400 km de ancho: casi toda la provincia |
+| `8` | Unos 200 km de ancho: sirve con radios de 30 a 50 km |
+| `9` | Unos 100 km de ancho: sirve con radios chicos |
+| `10` | Unos 50 km de ancho: tu ciudad y alrededores |
+
+Siempre se puede acercar o alejar con los botones `+` y `−`; el zoom solo define cómo arranca.
+
+### Ejemplos según para qué la quieras
+
+**Radar completo, para la computadora.** Reflectividad animada de la última hora, con reproducción y botones de capa.
 
 ```yaml
 type: custom:radar-granizo-card
@@ -71,16 +94,84 @@ capa: dbz
 zoom: 8
 ```
 
-| Opción | Valores | Por defecto |
-|---|---|---|
-| `capa` | `dbz` (reflectividad: toda la lluvia) o `granizo` (solo granizo probable) | `dbz` |
-| `zoom` | Acercamiento inicial; un número más alto muestra más de cerca | `8` |
-| `compacta` | `true` muestra el estado, el mapa con la imagen más reciente y una escala de colores resumida, sin reproducción. Arriba a la derecha tiene dos botones para cambiar entre reflectividad y granizo. El mapa se ajusta al alto de la tarjeta (mínimo 4 filas). Sirve para tableros de celular | `false` |
+**Solo granizo.** Igual que la anterior, pero arranca mostrando solo las zonas con granizo probable.
 
-- El círculo punteado es tu radio de aviso.
+```yaml
+type: custom:radar-granizo-card
+capa: granizo
+zoom: 8
+```
+
+**Compacta, para el celular.** Ocupa menos lugar y muestra lo importante. En tableros por secciones, dale al menos 4 filas de alto (5 queda cómodo).
+
+```yaml
+type: custom:radar-granizo-card
+compacta: true
+capa: granizo
+zoom: 8
+grid_options:
+  columns: 12
+  rows: 5
+```
+
+**Reflectividad y granizo lado a lado.** Dos tarjetas en la misma sección de un tablero por secciones.
+
+```yaml
+type: custom:radar-granizo-card
+capa: dbz
+zoom: 7
+grid_options:
+  columns: 6
+  rows: 8
+```
+
+```yaml
+type: custom:radar-granizo-card
+capa: granizo
+zoom: 7
+grid_options:
+  columns: 6
+  rows: 8
+```
+
+**Que aparezca solo cuando hay granizo.** La tarjeta compacta se oculta mientras no haya granizo probable en la zona del radar. Si el radar deja de publicar, también aparece, para que se vea "Sin datos".
+
+```yaml
+type: custom:radar-granizo-card
+compacta: true
+capa: granizo
+visibility:
+  - condition: state
+    entity_id: sensor.radar_granizo_estado
+    state: [sin_datos, lejos, en_radio, viene, encima]
+```
+
+**Mapa con los datos del aviso.** La compacta más tres mosaicos con el estado, la distancia y la llegada estimada.
+
+```yaml
+type: vertical-stack
+cards:
+  - type: custom:radar-granizo-card
+    compacta: true
+    capa: granizo
+  - type: tile
+    entity: sensor.radar_granizo_estado
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: tile
+        entity: sensor.radar_granizo_distancia
+      - type: tile
+        entity: sensor.radar_granizo_llegada
+```
+
+### Cómo leer el mapa
+
+- El punto azul es tu ubicación y el círculo punteado, tu radio de aviso.
 - Cada zona con granizo probable tiene un círculo. En **rojo**, las que vienen hacia tu casa.
 - La línea con puntos es la trayectoria estimada a 10, 20 y 30 minutos.
-- El botón de reproducir anima la última hora.
+- El resumen de arriba habla de la tormenta principal: la que viene hacia tu casa o, si ninguna viene, la más cercana.
 
 **Vas a ver manchas fijas sobre la cordillera en la capa de reflectividad, aunque esté despejado.** Son ecos de los cerros, no tormentas, y no disparan avisos.
 
