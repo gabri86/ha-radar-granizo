@@ -16,8 +16,9 @@ import numpy as np
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -41,6 +42,7 @@ _LOGGER = logging.getLogger(__name__)
 # Otro aviso "viene" a menos de esta distancia y tiempo de uno anterior se considera repetido.
 REPEAT_KM = 15.0
 REPEAT_WINDOW = timedelta(minutes=30)
+STORE_VERSION = 1
 _FILE_RE = re.compile(r"^(\d{6})_(dbz|granizo)\.png$")
 _MAX_BYTES = 3_000_000
 DBZ, HAIL = "dbz", "granizo"
@@ -133,6 +135,68 @@ class RadarCoordinator(DataUpdateCoordinator[RadarData]):
         self._alerted: dict[int, set[str]] = {}
         self._hit_frames: dict[int, set[datetime]] = {}
         self._spots: list[tuple[datetime, float, float]] = []  # dónde se avisó "viene"
+        # Lo anterior se guarda en disco para no repetir avisos al reiniciar o actualizar.
+        self._store: Store[dict] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+        self._saved: dict | None = None
+
+    # --- Estado guardado ----------------------------------------------------
+
+    async def async_load_state(self) -> None:
+        """Recupera las tormentas seguidas y avisadas antes de un reinicio."""
+        try:
+            saved = await self._store.async_load()
+        except (OSError, ValueError) as err:
+            _LOGGER.warning("No se pudo leer el estado guardado: %s", err)
+            return
+        if not isinstance(saved, dict):
+            return
+        cutoff = dt_util.utcnow() - HISTORY
+        try:
+            known = [
+                (datetime.fromisoformat(t), x, y, vx, vy, int(i))
+                for t, x, y, vx, vy, i in saved.get("known", [])
+            ]
+            self._known = [k for k in known if k[0] >= cutoff]
+            live = {k[5] for k in self._known}
+            self._alerted = {
+                int(i): set(kinds) for i, kinds in saved.get("alerted", {}).items() if int(i) in live
+            }
+            self._hit_frames = {
+                int(i): {datetime.fromisoformat(t) for t in times}
+                for i, times in saved.get("hits", {}).items()
+                if int(i) in live
+            }
+            self._spots = [
+                (datetime.fromisoformat(t), x, y)
+                for t, x, y in saved.get("spots", [])
+                if datetime.fromisoformat(t) >= dt_util.utcnow() - REPEAT_WINDOW
+            ]
+            self._next_id = max(int(saved.get("next_id", 1)), max(live, default=0) + 1)
+        except (TypeError, ValueError) as err:
+            _LOGGER.warning("Estado guardado inválido, se ignora: %s", err)
+            self._known, self._alerted, self._hit_frames, self._spots = [], {}, {}, []
+
+    async def async_save_now(self) -> None:
+        """Guarda ya, sin demora (al descargar la integración o apagar Home Assistant)."""
+        await self._store.async_save(self._snapshot())
+
+    def _snapshot(self) -> dict:
+        return {
+            "known": [(t.isoformat(), x, y, vx, vy, i) for t, x, y, vx, vy, i in self._known],
+            "alerted": {str(i): sorted(k) for i, k in self._alerted.items()},
+            "hits": {str(i): sorted(t.isoformat() for t in ts) for i, ts in self._hit_frames.items()},
+            "spots": [(t.isoformat(), x, y) for t, x, y in self._spots],
+            "next_id": self._next_id,
+        }
+
+    @callback
+    def _save_state(self) -> None:
+        """Guarda con demora, solo si cambió algo (cuida las tarjetas SD)."""
+        snapshot = self._snapshot()
+        if snapshot == self._saved:
+            return
+        self._saved = snapshot
+        self._store.async_delay_save(self._snapshot, 30)
 
     # --- Opciones ----------------------------------------------------------
 
@@ -358,6 +422,7 @@ class RadarCoordinator(DataUpdateCoordinator[RadarData]):
                 if not any(math.hypot(x - sx, y - sy) <= REPEAT_KM for _, sx, sy in self._spots):
                     events.append(("viene", c))
                     self._spots.append((newest, x, y))
+        self._save_state()
         return RadarData(
             time=newest,
             cells=latest,

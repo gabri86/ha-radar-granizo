@@ -117,6 +117,9 @@ class Fake:
         self._known, self._next_id, self._alerted, self._hit_frames = [], 1, {}, {}
         self._spots = []
 
+    def _save_state(self):
+        """En la medición no se guarda nada en disco."""
+
     location = co.RadarCoordinator.location
     radius = co.RadarCoordinator.radius
     probability = co.RadarCoordinator.probability

@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "radar_granizo"
-VERSION = "0.1.7"
+VERSION = "0.2.0"
 
 WEB_URL = "https://www2.contingencias.mendoza.gov.ar/radar/web/"
 ATTRIBUTION = (

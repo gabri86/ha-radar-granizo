@@ -200,3 +200,46 @@ async def test_one_alert_per_storm(hass, aioclient_mock, freezer):
     for m in range(8, 26, 2):  # aparece otra desde el norte, que baja
         await tick(m, extra=[((0.0, 0.6), (5.0, -50.0 + 0.6 * (m - 8)))])
     assert len(fired) == 1 and fired[0] != first
+
+
+async def test_restart_does_not_repeat_alert(hass, aioclient_mock, freezer):
+    """Reiniciar (o actualizar) con una tormenta en camino no vuelve a avisar de la misma."""
+    freezer.move_to(NOW)
+    entry = await setup(hass, aioclient_mock)
+    first = hass.states.get("event.radar_granizo_aviso")
+    assert first.attributes["event_type"] == "viene"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=2))
+    serve(aioclient_mock, publish(dt_util.utcnow().replace(second=0, microsecond=0), HOME, start=(-38.8, 0.0)))
+    fired = []
+    hass.bus.async_listen(
+        "state_changed",
+        lambda e: e.data["entity_id"] == "event.radar_granizo_aviso"
+        and e.data["new_state"] is not None
+        and e.data["new_state"].state not in ("unknown", "unavailable", first.state)
+        and fired.append(e.data["new_state"].attributes.get("celula")),
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("sensor.radar_granizo_estado").state == "viene"
+    assert fired == []
+
+
+async def test_recovers_after_outage(hass, aioclient_mock, freezer):
+    """Después de un corte del radar, vuelve sola en cuanto hay imágenes nuevas."""
+    freezer.move_to(NOW)
+    await setup(hass, aioclient_mock, peak=0)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(WEB_URL + "file_list.json", exc=aiohttp.ClientError)
+    for _ in range(12):
+        freezer.tick(timedelta(minutes=2, seconds=2))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert st(hass, "sensor.radar_granizo_estado") == "sin_datos"
+    serve(aioclient_mock, publish(dt_util.utcnow().replace(second=0, microsecond=0), HOME, peak=0, minutes=10, old=False))
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert st(hass, "sensor.radar_granizo_estado") == "sin_granizo"
+    assert st(hass, "binary_sensor.radar_granizo_radar_sin_datos") == "off"

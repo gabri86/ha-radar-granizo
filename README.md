@@ -21,6 +21,7 @@ Integración no oficial que avisa cuando hay **granizo probable cerca de tu casa
 - **Un aviso por tormenta:** si llega otra mientras la primera sigue viniendo, vuelve a avisar.
 - **Una tarjeta con el radar animado sobre el mapa,** con tu ubicación, tu radio y la trayectoria estimada.
 - **Aviso de falta de datos:** si el radar deja de publicar, nunca queda en "sin peligro".
+- **No repite avisos:** recuerda qué tormentas ya avisó, aunque reinicies o actualices Home Assistant.
 
 ## Requisitos
 
