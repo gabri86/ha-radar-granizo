@@ -8,7 +8,7 @@ import logging
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 
 import aiohttp
@@ -38,6 +38,9 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+# Otro aviso "viene" a menos de esta distancia y tiempo de uno anterior se considera repetido.
+REPEAT_KM = 15.0
+REPEAT_WINDOW = timedelta(minutes=30)
 _FILE_RE = re.compile(r"^(\d{6})_(dbz|granizo)\.png$")
 _MAX_BYTES = 3_000_000
 DBZ, HAIL = "dbz", "granizo"
@@ -129,6 +132,7 @@ class RadarCoordinator(DataUpdateCoordinator[RadarData]):
         self._next_id = 1
         self._alerted: dict[int, set[str]] = {}
         self._hit_frames: dict[int, set[datetime]] = {}
+        self._spots: list[tuple[datetime, float, float]] = []  # dónde se avisó "viene"
 
     # --- Opciones ----------------------------------------------------------
 
@@ -341,14 +345,19 @@ class RadarCoordinator(DataUpdateCoordinator[RadarData]):
             (c for c in latest if c.id in confirmed), latest[0] if latest else None
         )
         events = []
+        self._spots = [s for s in self._spots if newest - s[0] <= REPEAT_WINDOW]
         for c in latest:
             done = self._alerted.setdefault(c.id, set())
-            if c.distance <= 3 and "encima" not in done:
+            x, y = radar.to_km(c.lat, c.lon)
+            if c.distance <= radar.ARRIVE_KM and "encima" not in done:
                 events.append(("encima", c))
                 done.update(("encima", "viene"))
             elif c.id in confirmed and c.hits and "viene" not in done:
-                events.append(("viene", c))
                 done.add("viene")
+                # Una tormenta que se parte o se vuelve a identificar no avisa dos veces.
+                if not any(math.hypot(x - sx, y - sy) <= REPEAT_KM for _, sx, sy in self._spots):
+                    events.append(("viene", c))
+                    self._spots.append((newest, x, y))
         return RadarData(
             time=newest,
             cells=latest,

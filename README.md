@@ -287,19 +287,35 @@ mode: queued
 
 ## Qué tan bien funciona
 
-Se probó con las tormentas del 14 y del 16 al 17 de diciembre de 2026, simulando miles de ubicaciones en la provincia. "Llegar" quiere decir que el radar marcó granizo probable a menos de 3 km, **no** que se haya comprobado granizo en el suelo.
+La integración traduce lo que marca el radar; no predice granizo por su cuenta. Por eso se mide contra el propio radar: "llegó" quiere decir que **el radar marcó granizo probable a 3 km o menos**. Si después cae granizo o no depende del cálculo de Contingencias, no de la integración.
 
-| | Granizo en el radio (30 km) | Viene hacia casa |
+Se repitió el cálculo de la integración, imagen por imagen, en los 17 períodos con granizo del 1 al 25 de diciembre de 2026, en 200 lugares al azar de la provincia por mitad del mes. Los ajustes se hicieron con la primera mitad y se comprobaron con la segunda, que no se usó para ajustar.
+
+**Fuera de la cordillera** (lugares sin ecos de los cerros a menos de 10 km):
+
+| | 1 al 14 de diciembre | 16 al 25 de diciembre |
 |---|---|---|
-| Avisó antes de que llegara | 86 % | 63 % |
-| Avisó al menos 10 min antes | 78 % | 51 % |
-| Anticipación mediana | 36 min | 10 min |
-| Avisos en los que después no llegó | 93 % | 72 % |
+| Lugares / llegadas medidas | 169 / 179 | 138 / 17 |
+| **Granizo en el radio (30 km)**: avisó antes | 97 % | 100 % |
+| … con 10 min o más | 93 % | 82 % |
+| … anticipación mediana | 44 min | 26 min |
+| **Granizo en el radio (50 km)**: avisó antes | 99 % | 100 % |
+| **Viene hacia casa**: avisó antes | 85 % | 76 % |
+| … con 10 min o más | 75 % | 59 % |
+| … anticipación mediana | 34 min | 20 min |
+| **Llegada estimada** de 40 min o menos: acierto dentro de ±10 min | 78 % (99 casos) | 83 % (12 casos) |
+| Avisos "viene" en los que no pasó ni a 10 km | 44 % | 50 % |
+| Avisos "viene" repetidos para la misma tormenta | 0 % | 0 % |
 
-- **El radio es lo más confiable para no perderte nada,** pero la mayoría de las veces el granizo no llega a tu casa.
-- **Que "Viene hacia casa" no se active no significa que estés a salvo:** no detectó más de un tercio de los casos. Hay tormentas que nacen cerca, giran o duran poco.
+La anticipación se mide dentro de la hora previa, así que 60 min es el máximo posible. La segunda mitad tuvo pocas tormentas en zonas habitadas, por eso tiene pocas llegadas.
 
-Son pocas tormentas, así que estos números pueden cambiar. Si te pasa una cerca, contarlo en un [issue](https://github.com/gabri86/ha-radar-granizo/issues) ayuda mucho: departamento, fecha y hora, si avisó, con cuánta anticipación y si cayó granizo. Hacelo en el día o al siguiente, porque el radar guarda pocos días de imágenes. No hace falta que pongas tu dirección.
+- **El radio es lo más confiable para no perderte nada.** La mayoría de las veces el granizo no llega a tu casa: es un "atento, hay granizo cerca".
+- **"Viene hacia casa" acierta en la mayoría de los casos, pero no en todos.** Que no se active no significa que estés a salvo: hay tormentas que nacen cerca, giran o duran poco. Cerca de la mitad de sus avisos son por tormentas que después se desvían.
+- **La llegada estimada es buena hasta unos 40 minutos.** Más allá, tomala como orientativa.
+
+**En la cordillera** el radar tiene ecos fijos de los cerros, que se filtran para medir el movimiento. Ahí el aviso por radio funciona igual, pero **"Viene hacia casa" casi nunca se activa** (lo hizo en 1 de cada 10 llegadas). Si vivís cerca de la cordillera, usá el aviso por radio.
+
+Para repetir la medición con otras fechas o después de un cambio: `python tools/backtest.py CARPETA_CON_IMÁGENES` y `python tools/backtest_report.py resultado.json`.
 
 ## Privacidad y uso del servidor
 

@@ -35,7 +35,8 @@ HAIL_PALETTE = [
     ((154, 205, 50), 60), ((0, 100, 0), 50),
 ]  # fmt: skip
 
-MIN_CELL_KM2 = 1.0  # ignora puntitos sueltos
+MIN_CELL_KM2 = 1.0
+ARRIVE_KM = 3.0  # a esta distancia o menos, el granizo está "encima"  # ignora puntitos sueltos
 HORIZON_MIN = 45.0  # más allá, la trayectoria deja de ser confiable
 MIN_SPEED_KMH = 8.0
 MAX_SPEED_KMH = 110.0
@@ -293,11 +294,12 @@ def _project(cell: Cell, pts: np.ndarray, dist: np.ndarray, vel, home) -> None:
             cell.hits, cell.eta = True, float(minute)
             break
     if cell.hits:
-        # La llegada se calcula hasta el punto más cercano del paso, no hasta el margen.
+        # La llegada es cuando el granizo queda a ARRIVE_KM o menos (lo mismo que "encima");
+        # si el paso no se acerca tanto, cuando pasa más cerca.
         times = np.arange(0, HORIZON_MIN + 16)
         path = [
             np.hypot(pts[:, 0] + vel[0] * t - home[0], pts[:, 1] + vel[1] * t - home[1]).min()
             for t in times
         ]
-        limit = max(1.5, min(path) + 0.5)
+        limit = ARRIVE_KM if min(path) <= ARRIVE_KM else min(path) + 0.5
         cell.eta = float(next(t for t, d in zip(times, path) if d <= limit))
